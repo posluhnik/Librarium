@@ -7,7 +7,7 @@ using System.Security.Claims;
 namespace Librarium.API.Controllers
 {
     [ApiController]
-    [Route("[controller]")]
+    [Route("api/[controller]")]
     public class CampaignsController : ControllerBase
     {
         private readonly ICampaignsService _campaignsService;
@@ -24,7 +24,7 @@ namespace Librarium.API.Controllers
 
             if (string.IsNullOrEmpty(userId))
             {
-                return Unauthorized("User ID is missing or invalid");
+                return Unauthorized("You are not registrated!");
             }
             
             var campaigns = await _campaignsService.GetAllCampaigns(userId);
@@ -41,7 +41,7 @@ namespace Librarium.API.Controllers
 
             if (string.IsNullOrEmpty(userId))
             {
-                return Unauthorized("User ID is missing or invalid");
+                return Unauthorized("You are not registrated!");
             }
 
             var campaign = await _campaignsService.GetCampaignById(id, userId);
@@ -61,7 +61,7 @@ namespace Librarium.API.Controllers
 
             if (string.IsNullOrEmpty(userId))
             {
-                return Unauthorized("User ID is missing or invalid");
+                return Unauthorized("You are not registrated!");
             }
 
             var (campaign, error) = Campaign.Create(
@@ -90,7 +90,7 @@ namespace Librarium.API.Controllers
 
             if (string.IsNullOrEmpty(userId))
             {
-                return Unauthorized("User ID is missing or invalid");
+                return Unauthorized("You are not registrated!");
             }
 
             var resp = await _campaignsService.UpdateCampaign(id, userId, request.Name, request.Description);
@@ -110,7 +110,7 @@ namespace Librarium.API.Controllers
 
             if (string.IsNullOrEmpty(userId))
             {
-                return Unauthorized("User ID is missing or invalid");
+                return Unauthorized("You are not registrated!");
             }
             
             bool resp = await _campaignsService.DeleteCampaign(id, userId);
@@ -130,7 +130,7 @@ namespace Librarium.API.Controllers
             
             if (string.IsNullOrEmpty(userId))
             {
-                return Unauthorized("User ID is missing or invalid");
+                return Unauthorized("You are not registrated!");
             }
 
             bool resp = await _campaignsService.JoinCampaign(id, userId);
@@ -143,17 +143,24 @@ namespace Librarium.API.Controllers
             return Ok(resp);
         }
 
-        [HttpPost("addchar/{id:guid}")]
+        [HttpPost("{campaignId:guid}/characters/{characterId:guid}")]
         public async Task<ActionResult<bool>> AddCharacter(Guid campaignId, Guid characterId)
         {
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             
             if (string.IsNullOrEmpty(userId))
             {
-                return Unauthorized("User ID is missing or invalid");
+                return Unauthorized("You are not registrated!");
             }
 
-            return await _campaignsService.AddCharacter(campaignId, characterId, userId);
+            var added = await _campaignsService.AddCharacter(campaignId, characterId, userId);
+
+            if (!added)
+            {
+                return NotFound("Campaign or character unavailable.");
+            }
+            
+            return Ok(true);
         }
 
     }

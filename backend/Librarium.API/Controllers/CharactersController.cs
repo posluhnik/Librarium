@@ -8,7 +8,7 @@ using Librarium.DataAccess.Repositories;
 namespace Librarium.API.Controllers
 {
     [ApiController]
-    [Route("[controller]")]
+    [Route("api/[controller]")]
     public class CharactersController : ControllerBase
     {
         private readonly ICharactersService _charactersService;
@@ -25,7 +25,7 @@ namespace Librarium.API.Controllers
 
             if (string.IsNullOrEmpty(userId))
             {
-                return Unauthorized("User ID is missing or invalid");
+                return Unauthorized("You are not registrated!");
             }
             
             var characters = await _charactersService.GetAllCharacters(userId);
@@ -42,7 +42,7 @@ namespace Librarium.API.Controllers
 
             if (string.IsNullOrEmpty(userId))
             {
-                return Unauthorized("User ID is missing or invalid");
+                return Unauthorized("You are not registrated!");
             }
             
             var character = await _charactersService.GetCharacterById(id, userId);
@@ -62,7 +62,7 @@ namespace Librarium.API.Controllers
 
             if (string.IsNullOrEmpty(userId))
             {
-                return Unauthorized("User ID is missing or invalid");
+                return Unauthorized("You are not registrated!");
             }
 
             var (character, error) = Character.Create(
@@ -90,7 +90,7 @@ namespace Librarium.API.Controllers
 
             if (string.IsNullOrEmpty(userId))
             {
-                return Unauthorized("User ID is missing or invalid");
+                return Unauthorized("You are not registrated!");
             }
 
             bool resp = await _charactersService.UpdateCharacter(id, userId, request.Name, request.Description, request.Race);
@@ -110,7 +110,7 @@ namespace Librarium.API.Controllers
 
             if (string.IsNullOrEmpty(userId))
             {
-                return Unauthorized("User ID is missing or invalid");
+                return Unauthorized("You are not registrated!");
             }
 
             bool resp = await _charactersService.DeleteCharacter(id, userId);

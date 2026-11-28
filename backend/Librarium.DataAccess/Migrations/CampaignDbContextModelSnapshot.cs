@@ -92,6 +92,10 @@ namespace Librarium.DataAccess.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.PrimitiveCollection<List<Guid>>("Characters")
+                        .IsRequired()
+                        .HasColumnType("uuid[]");
+
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasColumnType("text");

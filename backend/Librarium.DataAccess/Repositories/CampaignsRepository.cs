@@ -21,7 +21,7 @@ namespace Librarium.DataAccess.Repositories
 
             var Campaigns = CampaignEntities
                 .Select(b => Campaign.Create(b.Id, b.ownerId, b.Name, b.Description, b.Players, b.Characters).campaign)
-                .Where(b => b != null && (b.ownerId == userId))
+                .Where(b => b != null && (b.ownerId == userId || b.Players.Contains(userId)))
                 .ToList();
 
             return Campaigns;
@@ -30,7 +30,7 @@ namespace Librarium.DataAccess.Repositories
         public async Task<Campaign?> GetById(Guid id, string? userId)
         {
             var query = _context.Campaigns
-                .Where(b => b.Id == id && b.ownerId == userId);
+                .Where(b => b.Id == id && (b.ownerId == userId || b.Players.Contains(userId)));
 
             return await query
                 .Select(b => Campaign.Create(b.Id, b.ownerId, b.Name, b.Description, b.Players, b.Characters).campaign)
@@ -103,14 +103,20 @@ namespace Librarium.DataAccess.Repositories
             var campaign = await _context.Campaigns.FirstOrDefaultAsync(b => b.Id == campaignId && (b.ownerId == userId || b.Players.Contains(userId)));
             var character = await _context.Characters.FirstOrDefaultAsync(b => b.Id == characterId && b.ownerId == userId);
 
-            if (campaign != null && character != null)
+            if (campaign == null || character == null)
             {
-                campaign.Characters.Add(characterId);
-
+                return false;
+            }
+            
+            if (campaign.Characters.Contains(characterId))
+            {
                 return true;
             }
+            
+            campaign.Characters.Add(characterId);
+            await _context.SaveChangesAsync();
 
-            return false;
+            return true;
         }
     }
 }
