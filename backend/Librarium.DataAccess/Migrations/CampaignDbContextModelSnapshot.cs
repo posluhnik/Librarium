@@ -86,6 +86,19 @@ namespace Librarium.DataAccess.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("Librarium.DataAccess.Entities.CampaignCharacter", b =>
+                {
+                    b.Property<Guid>("CampaignId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CharacterId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("CampaignId", "CharacterId");
+
+                    b.ToTable("CampaignCharacters");
+                });
+
             modelBuilder.Entity("Librarium.DataAccess.Entities.CampaignEntity", b =>
                 {
                     b.Property<Guid>("Id")
@@ -114,6 +127,19 @@ namespace Librarium.DataAccess.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Campaigns");
+                });
+
+            modelBuilder.Entity("Librarium.DataAccess.Entities.CampaignPlayer", b =>
+                {
+                    b.Property<Guid>("CampaignId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("UserId")
+                        .HasColumnType("text");
+
+                    b.HasKey("CampaignId", "UserId");
+
+                    b.ToTable("CampaignPlayers");
                 });
 
             modelBuilder.Entity("Librarium.DataAccess.Entities.CharacterEntity", b =>

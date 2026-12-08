@@ -2,8 +2,6 @@ namespace Librarium.Core.Models
 {
     public class Character
     {
-        public const int MAX_TITLE_LENGTH = 250;
-
         private Character(Guid id, string? ownerid, string name, string description, string race)
         {
             Id = id;
@@ -23,7 +21,7 @@ namespace Librarium.Core.Models
         {
             var error = string.Empty;
 
-            if (string.IsNullOrEmpty(name) || name.Length > MAX_TITLE_LENGTH)
+            if (string.IsNullOrEmpty(name))
             {
                 error = "Invalid name";
             }

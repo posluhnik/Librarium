@@ -1,6 +1,7 @@
-﻿using Librarium.Core.Models;
+﻿using Librarium.Core.DTOs.Campaigns;
+using Librarium.Core.DTOs.Characters;
+using Librarium.Core.Models;
 using Librarium.DataAccess.Repositories;
-using Microsoft.EntityFrameworkCore.Storage.ValueConversion.Internal;
 
 namespace Librarium.Application.Services
 {
@@ -41,9 +42,17 @@ namespace Librarium.Application.Services
         {
             return await _campaginsRepository.Join(id, userId);
         }
-        public async Task<bool> AddCharacter(Guid campaignId, Guid characterId, string? userId)
+        public async Task<bool> AddCharacter(Guid campaignId, Guid characterId)
         {
-            return await _campaginsRepository.AddChar(campaignId, characterId, userId);
+            return await _campaginsRepository.AddChar(campaignId, characterId);
+        }
+        public async Task<List<PlayerDto>> GetCampaignPlayers(Guid campaignId, string? userId)
+        {
+            return await _campaginsRepository.GetPlayers(campaignId, userId);
+        }
+        public async Task<List<CharacterDto>> GetCampaignCharacters(Guid campaignId, string? userId)
+        {
+            return await _campaginsRepository.GetCharacters(campaignId, userId);
         }
     }
 }

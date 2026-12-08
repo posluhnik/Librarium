@@ -45,7 +45,6 @@ builder.Services.AddScoped<ICharactersRepository, CharactersRepository>();
 
 var app = builder.Build();
 
-
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();

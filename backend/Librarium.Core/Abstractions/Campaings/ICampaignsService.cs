@@ -1,4 +1,6 @@
 ﻿using Librarium.Core.Models;
+using Librarium.Core.DTOs.Campaigns;
+using Librarium.Core.DTOs.Characters;
 
 namespace Librarium.Application.Services
 {
@@ -10,6 +12,8 @@ namespace Librarium.Application.Services
         Task<Campaign?> GetCampaignById(Guid id, string? userId);
         Task<bool> UpdateCampaign(Guid id, string? userId, string name, string description);
         Task<bool> JoinCampaign(Guid id, string? userId);
-        Task<bool> AddCharacter(Guid campaignId, Guid characterId, string? userId);
+        Task<bool> AddCharacter(Guid campaignId, Guid characterId);
+        Task<List<PlayerDto>> GetCampaignPlayers(Guid campaignId, string? userId);
+        Task<List<CharacterDto>> GetCampaignCharacters(Guid campaignId, string? userId);
     }
 }

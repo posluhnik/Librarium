@@ -1,5 +1,7 @@
 ﻿using Librarium.API.Contacts;
 using Librarium.Application.Services;
+using Librarium.Core.DTOs.Campaigns;
+using Librarium.Core.DTOs.Characters;
 using Librarium.Core.Models;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
@@ -29,7 +31,7 @@ namespace Librarium.API.Controllers
             
             var campaigns = await _campaignsService.GetAllCampaigns(userId);
 
-            var response = campaigns.Select(b => new CampaignsResponse(b.Id, b.ownerId, b.Name, b.Description, b.Players, b.Characters));
+            var response = campaigns.Select(b => new CampaignsResponse(b.Id, b.ownerId, b.Name, b.Description));
 
             return Ok(response);
         }
@@ -68,9 +70,7 @@ namespace Librarium.API.Controllers
                 Guid.NewGuid(),
                 userId,
                 request.Name,
-                request.Description,
-                players: new List<string>(),
-                characters: new List<Guid>()
+                request.Description
                 );
 
             if (!string.IsNullOrEmpty(error))
@@ -153,7 +153,7 @@ namespace Librarium.API.Controllers
                 return Unauthorized("You are not registrated!");
             }
 
-            var added = await _campaignsService.AddCharacter(campaignId, characterId, userId);
+            var added = await _campaignsService.AddCharacter(campaignId, characterId);
 
             if (!added)
             {
@@ -163,5 +163,30 @@ namespace Librarium.API.Controllers
             return Ok(true);
         }
 
+        [HttpGet("{campaignId:guid}/characters")]
+        public async Task<ActionResult<List<CharacterDto>>> GetAllCampaignCharacters(Guid campaignId)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            
+            if (string.IsNullOrEmpty(userId))
+            {
+                return Unauthorized("You are not registrated!");
+            }
+            
+            return await _campaignsService.GetCampaignCharacters(campaignId, userId);
+        }
+
+        [HttpGet("{campaignId:guid}/players")]
+        public async Task<ActionResult<List<PlayerDto>>> GetAllCampaignPlayers(Guid campaignId)
+        {
+            var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (string.IsNullOrEmpty(userId))
+            {
+                return Unauthorized("You are not registrated");
+            }
+
+            return await _campaignsService.GetCampaignPlayers(campaignId, userId);
+        }
     }
 }

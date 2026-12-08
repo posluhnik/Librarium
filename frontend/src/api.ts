@@ -128,7 +128,6 @@ export async function addCharacterToCampaign(
     'POST',
   )
 
-  // Старый контроллер мог вернуть HTTP 200 с телом false.
   if (await response.text() === 'false') {
     throw new Error('Could not add this character to the campaign.')
   }

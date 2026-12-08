@@ -13,4 +13,16 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
     public DbSet<CampaignEntity> Campaigns { get; set; }
     public DbSet<CharacterEntity> Characters { get; set; }
+    public DbSet<CampaignPlayer> CampaignPlayers { get; set; }
+    public DbSet<CampaignCharacter> CampaignCharacters { get; set; }
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<CampaignPlayer>()
+            .HasKey(x => new { x.CampaignId, x.UserId });
+        modelBuilder.Entity<CampaignCharacter>()
+            .HasKey(x => new { x.CampaignId, x.CharacterId });
+    }
 }

@@ -12,7 +12,6 @@ namespace Librarium.DataAccess.Configurations
             builder.HasKey(x => x.Id);
 
             builder.Property(b => b.Name)
-                .HasMaxLength(Character.MAX_TITLE_LENGTH)
                 .IsRequired();
 
             builder.Property(b => b.Description)

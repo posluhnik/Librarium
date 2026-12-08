@@ -4,8 +4,6 @@
         Guid Id,
         string? ownerId,
         string Name,
-        string Description,
-        List<string> Players,
-        List<Guid> Characters
+        string Description
     );
 }

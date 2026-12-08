@@ -1,4 +1,7 @@
-﻿using Librarium.Core.Models;
+﻿using System.Data.SqlTypes;
+using Librarium.Core.DTOs.Campaigns;
+using Librarium.Core.DTOs.Characters;
+using Librarium.Core.Models;
 using Librarium.DataAccess.Entities;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,25 +18,29 @@ namespace Librarium.DataAccess.Repositories
 
         public async Task<List<Campaign>> Get(string? userId)
         {
-            var CampaignEntities = await _context.Campaigns
+            var campaignEntities = await _context.Campaigns
                 .AsNoTracking()
+                .Where(c => c.ownerId == userId || _context.CampaignPlayers.Any(p => p.CampaignId == c.Id && p.UserId == userId))
                 .ToListAsync();
 
-            var Campaigns = CampaignEntities
-                .Select(b => Campaign.Create(b.Id, b.ownerId, b.Name, b.Description, b.Players, b.Characters).campaign)
-                .Where(b => b != null && (b.ownerId == userId || b.Players.Contains(userId)))
+            var campaigns = campaignEntities
+                .Select(c => Campaign.Create(c.Id, c.ownerId, c.Name, c.Description).campaign)
+                .OfType<Campaign>()
                 .ToList();
 
-            return Campaigns;
+            return campaigns;
         }
 
         public async Task<Campaign?> GetById(Guid id, string? userId)
         {
+            bool isPlayer = await _context.CampaignPlayers
+                .AnyAsync(c => c.CampaignId == id && c.UserId == userId);
+
             var query = _context.Campaigns
-                .Where(b => b.Id == id && (b.ownerId == userId || b.Players.Contains(userId)));
+                .Where(b => b.Id == id && (b.ownerId == userId || isPlayer));
 
             return await query
-                .Select(b => Campaign.Create(b.Id, b.ownerId, b.Name, b.Description, b.Players, b.Characters).campaign)
+                .Select(b => Campaign.Create(b.Id, b.ownerId, b.Name, b.Description).campaign)
                 .FirstOrDefaultAsync();
         }
 
@@ -45,8 +52,6 @@ namespace Librarium.DataAccess.Repositories
                 ownerId = userId,
                 Name = Campaign.Name,
                 Description = Campaign.Description,
-                Players = Campaign.Players,
-                Characters = Campaign.Characters
             };
 
             await _context.Campaigns.AddAsync(CampaignEntity);
@@ -64,10 +69,7 @@ namespace Librarium.DataAccess.Repositories
                 .SetProperty(b => b.Name, name)
                 .SetProperty(b => b.Description, description));
 
-            if (updatedCount == 0)
-                return false;
-
-            return true;
+            return updatedCount > 0;
         }
 
         public async Task<bool> Delete(Guid id, string? userId)
@@ -80,43 +82,77 @@ namespace Librarium.DataAccess.Repositories
             if (deletedCount == 0)
                 return false;
 
-            return true;
+            return deletedCount > 0;
         }
 
-        public async Task<bool> Join(Guid id, string? userId)
+        public async Task<bool> Join(Guid campaignId, string? userId)
         {
-            var campaign = await _context.Campaigns.FirstOrDefaultAsync(b => b.Id == id);
-
-            if (campaign != null && !campaign.Players.Contains(userId) && campaign.ownerId != userId)
-            {
-                campaign.Players.Add(userId);
-                await _context.SaveChangesAsync();
-
-                return true;
-            }
-
-            return false;
+            var inserted = await _context.Database.ExecuteSqlInterpolatedAsync(
+                $"""
+                INSERT INTO "CampaignPlayers" ("CampaignId", "UserId")
+                VALUES ({campaignId}, {userId})
+                ON CONFLICT ("CampaignId", "UserId") DO NOTHING
+                """);
+            
+            return inserted > 0;
         }
 
-        public async Task<bool> AddChar(Guid campaignId, Guid characterId, string? userId)
+        public async Task<bool> AddChar(Guid campaignId, Guid characterId)
         {
-            var campaign = await _context.Campaigns.FirstOrDefaultAsync(b => b.Id == campaignId && (b.ownerId == userId || b.Players.Contains(userId)));
-            var character = await _context.Characters.FirstOrDefaultAsync(b => b.Id == characterId && b.ownerId == userId);
+            var inserted = await _context.Database.ExecuteSqlInterpolatedAsync(
+                $"""
+                INSERT INTO "CampaignCharacters" ("CampaignId", "CharacterId")
+                VALUES ({campaignId}, {characterId})
+                ON CONFLICT ("CampaignId", "CharacterId") DO NOTHING
+                """);
+            
+            return inserted > 0;
+        }
 
-            if (campaign == null || character == null)
+        public async Task<List<PlayerDto>> GetPlayers(Guid campaignId, string? userId)
+        {
+            bool isPlayer = await _context.CampaignPlayers
+                .AnyAsync(c => c.CampaignId == campaignId && c.UserId == userId);
+            bool isOwner = await _context.Campaigns
+                .AnyAsync(c => c.Id == campaignId && c.ownerId == userId);
+
+            if (isPlayer || isOwner)
             {
-                return false;
+                var players = await (
+                    from member in _context.CampaignPlayers
+                    join user in _context.Users on member.UserId equals user.Id
+                    where member.CampaignId == campaignId
+                    orderby user.UserName
+                    select new PlayerDto(user.Id, user.UserName)
+                ).ToListAsync();
+
+                return players;
             }
             
-            if (campaign.Characters.Contains(characterId))
+            return new List<PlayerDto>();
+        }
+
+        public async Task<List<CharacterDto>> GetCharacters(Guid campaignId, string? userId)
+        {
+            bool isPlayer = await _context.CampaignPlayers
+                .AnyAsync(c => c.CampaignId == campaignId && c.UserId == userId);
+            bool isOwner = await _context.Campaigns
+                .AnyAsync(c => c.Id == campaignId && c.ownerId == userId);
+
+            if (isPlayer || isOwner)
             {
-                return true;
+                var characters = await (
+                    from campaignCharacter in _context.CampaignCharacters
+                    join character in _context.Characters on campaignCharacter.CharacterId equals character.Id
+                    where  campaignCharacter.CampaignId == campaignId
+                    orderby character.Name
+                    select new CharacterDto(character.Id, character.ownerId, character.Name, character.Description, character.Race)
+                ).ToListAsync();
+
+                return characters;
             }
             
-            campaign.Characters.Add(characterId);
-            await _context.SaveChangesAsync();
-
-            return true;
+            return new List<CharacterDto>();
         }
     }
 }
