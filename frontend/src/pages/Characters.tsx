@@ -4,7 +4,8 @@ import {
 } from 'react-router'
 import {
   addCharacterToCampaign, createCharacter, getCampaigns,
-  getCharacter, getCharacters, updateCharacter,
+  getCampaignCharacters, getCharacter, getCharacters,
+  updateCharacter,
 } from '../api'
 import { Editor, actionError, field } from './Shared'
 
@@ -14,7 +15,25 @@ export async function charactersLoader() {
     getCampaigns(),
   ])
 
-  return { characters, campaigns }
+  const campaignCharacters = await Promise.all(
+    campaigns.map(campaign =>
+      getCampaignCharacters(campaign.id)
+    )
+  )
+
+  const campaignsWithCharacterIds = campaigns.map(
+    (campaign, index) => ({
+      ...campaign,
+      characterIds: campaignCharacters[index].map(
+        character => character.id
+      ),
+    })
+  )
+
+  return {
+    characters,
+    campaigns: campaignsWithCharacterIds,
+  }
 }
 
 export function CharactersPage() {
@@ -29,7 +48,7 @@ export function CharactersPage() {
       <div className="rows">
         {characters.map(character => {
           const available = campaigns.filter(
-            campaign => !campaign.characters.includes(character.id),
+            campaign => !campaign.characterIds.includes(character.id)
           )
 
           return (

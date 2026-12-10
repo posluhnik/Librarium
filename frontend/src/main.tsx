@@ -8,7 +8,8 @@ import {
   CampaignCharacters, CampaignInfo, CampaignLayout, CampaignPlayers,
   CampaignsPage, EditCampaignPage, JoinPage, NewCampaignPage,
   addFromCampaignAction, campaignLoader, campaignsLoader,
-  joinAction, myCharactersLoader, saveCampaignAction,
+  joinAction, saveCampaignAction, campaignPlayersLoader,
+  campaignCharactersLoader
 } from './pages/Campaigns'
 import {
   CharactersPage, EditCharacterPage, NewCharacterPage,
@@ -55,11 +56,15 @@ const router = createBrowserRouter([
         errorElement: <ErrorPage />,
         children: [
           { index: true, Component: CampaignInfo },
-          { path: 'players', Component: CampaignPlayers },
+          {
+            path: 'players',
+            Component: CampaignPlayers,
+            loader: campaignPlayersLoader,
+          },
           {
             path: 'characters',
             Component: CampaignCharacters,
-            loader: myCharactersLoader,
+            loader: campaignCharactersLoader,
             action: addFromCampaignAction,
           },
         ],

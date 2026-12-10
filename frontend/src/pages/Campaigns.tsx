@@ -4,7 +4,7 @@ import {
 } from 'react-router'
 import {
   addCharacterToCampaign, createCampaign, getCampaign, getCampaigns,
-  getCharacters, joinCampaign, updateCampaign, type Campaign,
+  getCharacters, joinCampaign, updateCampaign, type Campaign, getCampaignCharacters, getCampaignPlayers
 } from '../api'
 import { useCurrentUser } from '../AppLayout'
 import {
@@ -43,6 +43,29 @@ export function CampaignsPage() {
 
 export function campaignLoader({ params }: LoaderFunctionArgs) {
   return getCampaign(params.campaignId!)
+}
+
+export function campaignPlayersLoader({
+  params,
+}: LoaderFunctionArgs) {
+  return getCampaignPlayers(params.campaignId!)
+}
+
+export async function campaignCharactersLoader({
+  params,
+}: LoaderFunctionArgs) {
+  const campaignId = params.campaignId!
+
+  const [campaignCharacters, myCharacters] =
+    await Promise.all([
+      getCampaignCharacters(campaignId),
+      getCharacters(),
+    ])
+
+  return {
+    campaignCharacters,
+    myCharacters,
+  }
 }
 
 export function CampaignLayout() {
@@ -94,46 +117,59 @@ export function CampaignInfo() {
 
 export function CampaignPlayers() {
   const campaign = useCampaign()
+
+  const players = useLoaderData<
+    typeof campaignPlayersLoader
+  >()
+
   const user = useCurrentUser()
-  const ids = [...new Set([campaign.ownerId, ...campaign.players])]
-    .filter((id): id is string => Boolean(id))
 
   return (
     <div className="rows">
-      {ids.map(id => (
-        <article className="row" key={id}>
-          <h2>{id === user.userId ? user.name : id}</h2>
-          <p>{id === campaign.ownerId ? 'Game master' : 'Player'}</p>
+      {players.map(player => (
+        <article className="row" key={player.id}>
+          <h2>{player.name ?? 'Unknown player'}</h2>
+
+          <p>
+            {player.id === campaign.ownerId
+              ? 'Game master'
+              : 'Player'}
+          </p>
         </article>
       ))}
     </div>
   )
 }
 
-export const myCharactersLoader = () => getCharacters()
-
 export function CampaignCharacters() {
-  const campaign = useCampaign()
-  const mine = useLoaderData<typeof myCharactersLoader>()
-  const byId = new Map(mine.map(character => [character.id, character]))
-  const available = mine.filter(character => !campaign.characters.includes(character.id))
+  const { campaignCharacters, myCharacters } =
+    useLoaderData<typeof campaignCharactersLoader>()
+
+  const assignedIds = new Set(
+    campaignCharacters.map(character => character.id)
+  )
+
+  const available = myCharacters.filter(
+    character => !assignedIds.has(character.id)
+  )
 
   return (
     <>
       <div className="rows">
-        {campaign.characters.map(id => {
-          const character = byId.get(id)
+        {campaignCharacters.map(character => (
+          <article className="row" key={character.id}>
+            <h2>{character.name}</h2>
 
-          return (
-            <article className="row" key={id}>
-              <h2>{character?.name ?? id}</h2>
-              {character && <p>{character.race} · {character.description}</p>}
-            </article>
-          )
-        })}
+            <p>
+              {character.race} · {character.description}
+            </p>
+          </article>
+        ))}
 
-        {!campaign.characters.length && (
-          <p className="muted">No characters in this campaign yet.</p>
+        {!campaignCharacters.length && (
+          <p className="muted">
+            No characters in this campaign yet.
+          </p>
         )}
       </div>
 
@@ -142,20 +178,37 @@ export function CampaignCharacters() {
           <Form method="post" className="compact-form">
             <label>
               Your character
-              <select name="characterId" required defaultValue="">
-                <option value="" disabled>Select a character</option>
+
+              <select
+                name="characterId"
+                required
+                defaultValue=""
+              >
+                <option value="" disabled>
+                  Select a character
+                </option>
+
                 {available.map(character => (
-                  <option key={character.id} value={character.id}>
+                  <option
+                    key={character.id}
+                    value={character.id}
+                  >
                     {character.name}
                   </option>
                 ))}
               </select>
             </label>
+
             <FormFeedback />
             <SubmitButton>Add character</SubmitButton>
           </Form>
         ) : (
-          <Link className="button" to="/characters/new">Create a character</Link>
+          <Link
+            className="button"
+            to="/characters/new"
+          >
+            Create a character
+          </Link>
         )}
       </div>
     </>

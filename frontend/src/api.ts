@@ -19,13 +19,24 @@ export type CharacterInput = {
 export type Campaign = CampaignInput & {
   id: string
   ownerId: string | null
-  players: string[]
-  characters: string[]
 }
 
 export type Character = CharacterInput & {
   id: string
   ownerId: string | null
+}
+
+export type CampaignPlayer = {
+  id: string
+  name: string | null
+}
+
+export type CampaignCharacter = {
+  id: string
+  ownerId: string
+  name: string
+  description: string
+  race: string
 }
 
 type Method = 'GET' | 'POST' | 'PUT'
@@ -69,7 +80,6 @@ async function request(
       message = data.detail || data.title || ''
     }
   } catch {
-    // Некоторые контроллеры возвращают обычный текст.
     if (text.length < 300 && !text.includes('<')) message = text
   }
 
@@ -93,6 +103,9 @@ export const getMe = () => read<User>('auth/me')
 
 export const getCampaigns = () => read<Campaign[]>('campaigns')
 export const getCampaign = (id: string) => read<Campaign>(`campaigns/${id}`)
+
+export const getCampaignPlayers = (campaignId: string) => read<CampaignPlayer[]>(`campaigns/${campaignId}/players`)
+export const getCampaignCharacters = (campaignId: string) => read<CampaignCharacter[]>(`campaigns/${campaignId}/characters`)
 
 export const getCharacters = () => read<Character[]>('characters')
 export const getCharacter = (id: string) => read<Character>(`characters/${id}`)
